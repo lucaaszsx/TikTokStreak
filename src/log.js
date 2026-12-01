@@ -1,8 +1,4 @@
-const ANSI_RED = '\x1b[031m';
-const ANSI_GREEN = '\x1b[032m';
-const ANSI_YELLOW = '\x1b[033m';
-const ANSI_BLUE = '\x1b[034m';
-const ANSI_NC = '\x1b[0m';
+import { ANSI_BLUE, ANSI_GREEN, ANSI_NC, ANSI_RED, ANSI_YELLOW } from "./constants.js";
 
 const print = (type, color, ...args) => {
     if (typeof args[0] === 'string')

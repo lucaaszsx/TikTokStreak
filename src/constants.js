@@ -1,3 +1,9 @@
+export const ANSI_RED = '\x1b[031m';
+export const ANSI_GREEN = '\x1b[032m';
+export const ANSI_YELLOW = '\x1b[033m';
+export const ANSI_BLUE = '\x1b[034m';
+export const ANSI_NC = '\x1b[0m';
+
 export const TIKTOK_BASE_PAGE = 'https://www.tiktok.com';
 export const TIKTOK_PAGE_LOGIN_QR = `${TIKTOK_BASE_PAGE}/login/qrcode`;
 export const TIKTOK_PAGE_MESSAGES_TAB = `${TIKTOK_BASE_PAGE}/messages`;
