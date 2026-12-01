@@ -25,20 +25,19 @@ let browser, page;
 
 // utility methods
 
+// tiktok-related methods
 async function getUserInfo() {
     const cookies = (await browser.cookies())
         .filter((c) => c.domain.endsWith('tiktok.com'));
     if (cookies.findIndex((c) => c.name === 'sessionid' && c.value) < 0) return null;
+    if (!new URL(page.url()).hostname.endsWith('tiktok.com'))
+        await page.goto(TIKTOK_HOME, { waitUntil: 'domcontentloaded' });
 
     try {
-        const cookieHeader = cookies.map((c) => `${c.name}=${c.value}`).join('; ');
-        const res = await fetch(TIKTOK_ACCOUNT_INFO, {
-            headers: {
-                cookie: cookieHeader,
-                'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Ubuntu Chromium/37.0.2062.94 Chrome/37.0.2062.94 Safari/537.36'
-            }
-        });
-        const data = await res.json();
+        const data = await page.evaluate(async (url) => {
+            const res = await fetch(url, { credentials: 'include' });
+            return res.json();
+        }, TIKTOK_ACCOUNT_INFO);
         if (data.message !== 'success') return null;
 
         return data.data;
@@ -47,7 +46,6 @@ async function getUserInfo() {
     }
 }
 
-// tiktok-related methods
 async function login() {
     console.info(ANSI_RED + 'You are not logged in on TikTok, trying to get login QR code, please wait...' + ANSI_NC);
 
