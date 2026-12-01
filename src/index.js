@@ -1,18 +1,52 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import PluginStealth from 'puppeteer-extra-plugin-stealth';
 import puppeteer from 'puppeteer-extra';
 import path from 'node:path';
 import jsqr from 'jsqr';
 import qrcode from 'qrcode-terminal';
 
+const ANSI_RED = '\x1b[031m';
+const ANSI_GREEN = '\x1b[032m';
+const ANSI_YELLOW = '\x1b[033m';
+const ANSI_BLUE = '\x1b[034m';
+const ANSI_NC = '\x1b[0m';
+
 const QR_CODE_CANVAS_SELECTOR = '#loginContainer canvas';
 
-//document.querySelector("[data-e2e=\"profile-icon\"]");
+let browser, page;
 
-async function login(page) {
+// utility methods
+
+async function getUserInfo() {
+    const cookies = (await browser.cookies())
+        .filter((c) => c.domain.endsWith('tiktok.com'));
+    if (cookies.findIndex((c) => c.name === 'sessionid' && c.value) < 0) return null;
+
+    try {
+        const cookieHeader = cookies.map((c) => `${c.name}=${c.value}`).join('; ');
+        const res = await fetch('https://www.tiktok.com/passport/web/account/info/?aid=1459', {
+            headers: {
+                cookie: cookieHeader,
+                'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Ubuntu Chromium/37.0.2062.94 Chrome/37.0.2062.94 Safari/537.36'
+            }
+        });
+        const data = await res.json();
+        if (data.message !== 'success') return null;
+
+        return data.data;
+    } catch (err) {
+        return false;
+    }
+}
+
+// tiktok-related methods
+async function login() {
+    console.info(ANSI_RED + 'You are not logged in on TikTok, trying to get login QR code, please wait...' + ANSI_NC);
+
     await page.goto('https://www.tiktok.com/login/qrcode');
     await page.waitForSelector(QR_CODE_CANVAS_SELECTOR);
 
-    const dataUrl = await page.$eval(
+    const { data, width, height } = await page.$eval(
         QR_CODE_CANVAS_SELECTOR,
         (canvas) => {
             const ctx = canvas.getContext('2d');
@@ -24,30 +58,63 @@ async function login(page) {
             };
         }
     );
-    const base64 = dataUrl.replace(/^data:image\/png;base64,/, '');
+    const code = jsqr(Uint8ClampedArray.from(data), width, height);
+    if (!code) {
+        console.error(ANSI_RED + 'Failed to get login QR code image, this usualy does not happens...' + ANSI_NC);
+        return false;
+    }
 
-    ti.buffer(Buffer.from(base64, 'base64'), { width: 64, height: 64, preserveAspectRatio: true });
+    console.info(ANSI_BLUE + 'Point your phone camera to the QR code below and accept the login request on TikTok' + ANSI_NC);
+    qrcode.generate(code.data, { small: true });
+    console.info(ANSI_YELLOW + 'You have 60s to accept the login request' + ANSI_NC);
+
+    const start = Date.now();
+    let uinfo;
+    
+    while (Date.now() - start <= 60_000) {
+        uinfo = await getUserInfo();
+        await sleep(3_000);
+    }
+
+    if (uinfo?.user_id) {
+        console.info(ANSI_GREEN + 'Successfully logged in as %s' + ANSI_NC, uinfo.username);
+        return true;
+    } else {
+        console.error(ANSI_RED + 'You either did not log into your account in time or an error occurred' + ANSI_NC);
+        return false;
+    }
 }
 
+// browser
+async function cleanup() {
+    if (altScrBuf) toggleAltScrBuf();
+    await browser.close();
+}
+
+// bootstrap
 async function bootstrap() {
     puppeteer.use(PluginStealth());
 
-    console.info('[streak] starting browser...');
-
-    const browser = await puppeteer.launch({
+    browser = await puppeteer.launch({
         headless: false,
         userDataDir: path.resolve('.cache', 'puppeteer'),
         width: 720,
-        height: 680
+        height: 680,
     });
-    const page = await browser.newPage();
+    page = await browser.newPage();
 
-    //await page.goto('https://www.tiktok.com/');
-    await login(page);
+    if (!(await getUserInfo())) {
+        const loginSuccessful = await login();
+        if (!loginSuccessful) {
+            console.error(ANSI_RED + 'For the script to work, you must be logged in. Aborting...' + ANSI_NC);
+            process.exit(1);
+        }
+    }
 
-
-    //await browser.close();
+    
 }
+
+//process.on('exit', )
 
 void bootstrap()
     .catch((err) => {
