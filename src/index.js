@@ -4,6 +4,7 @@ import puppeteer from 'puppeteer-extra';
 import path from 'node:path';
 import jsqr from 'jsqr';
 import qrcode from 'qrcode-terminal';
+import cron from 'node-cron';
 
 const ANSI_RED = '\x1b[031m';
 const ANSI_GREEN = '\x1b[032m';
@@ -12,6 +13,8 @@ const ANSI_BLUE = '\x1b[034m';
 const ANSI_NC = '\x1b[0m';
 
 const QR_CODE_CANVAS_SELECTOR = '#loginContainer canvas';
+const CHAT_MESSAGE_INPUT_SELECTOR = '[contenteditable=true]';
+const CHAT_MESSAGE_SEND_SELECTOR = '[aria-label="Send"]'
 
 let browser, page;
 
@@ -70,14 +73,14 @@ async function login() {
 
     const start = Date.now();
     let uinfo;
-    
+
     while (Date.now() - start <= 60_000) {
         uinfo = await getUserInfo();
         await sleep(3_000);
     }
 
     if (uinfo?.user_id) {
-        console.info(ANSI_GREEN + 'Successfully logged in as %s' + ANSI_NC, uinfo.username);
+        console.info(ANSI_GREEN + 'Successfully logged in as %s (%s)' + ANSI_NC, uinfo.username, uinfo.user_id);
         return true;
     } else {
         console.error(ANSI_RED + 'You either did not log into your account in time or an error occurred' + ANSI_NC);
@@ -85,9 +88,28 @@ async function login() {
     }
 }
 
-// browser
-async function cleanup() {
-    await browser.close();
+async function openConversation(uid) {
+    await page.goto(`https://www.tiktok.com/messages?u=${uid}`);
+}
+
+async function sendMessage(uid, text) {
+    await openConversation(uid);
+
+    await page.waitForSelector(CHAT_MESSAGE_INPUT_SELECTOR);
+    await page.type(CHAT_MESSAGE_INPUT_SELECTOR, text);
+
+    await page.evaluate((btnSelector) => {
+        const el = document.querySelector(btnSelector);
+        if (!el) return false;
+
+        el.dispatchEvent(new MouseEvent('click', {
+            bubbles: true,
+            cancelable: true,
+            view: window
+        }));
+
+        return true;
+    }, CHAT_MESSAGE_SEND_SELECTOR);
 }
 
 // bootstrap
@@ -102,7 +124,8 @@ async function bootstrap() {
     });
     page = await browser.newPage();
 
-    if (!(await getUserInfo())) {
+    let uinfo;
+    if (!(uinfo = await getUserInfo())) {
         const loginSuccessful = await login();
         if (!loginSuccessful) {
             console.error(ANSI_RED + 'For the script to work, you must be logged in. Aborting...' + ANSI_NC);
@@ -110,10 +133,16 @@ async function bootstrap() {
         }
     }
 
-    
+    console.info(ANSI_BLUE + 'Already logged in as %s (%s), skiped login step' + ANSI_NC, uinfo.username, uinfo.user_id);
+    //console.info(ANSI_BLUE + 'Setting up daily task' + ANSI_NC);
+
+    //cron.schedule();
 }
 
-//process.on('exit', )
+process.on('exit', async () => {
+    await page.close();
+    await browser.close();
+});
 
 void bootstrap()
     .catch((err) => {
