@@ -7,8 +7,9 @@ import qrcode from 'qrcode-terminal';
 import cron from 'node-cron';
 import { Log } from './log.js';
 import { loadConfig } from './util.js';
-import { getUserInfo } from './tiktok.js';
-import { QR_CODE_CANVAS_SELECTOR, TIKTOK_PAGE_LOGIN_QR } from './constants.js';
+import { enterVerificationCode, getUserInfo, getVerificationOptions, isVerificationModalOpen, selectVerificationOption } from './tiktok.js';
+import { ANSI_BLUE, ANSI_NC, QR_CODE_CANVAS_SELECTOR, TIKTOK_PAGE_LOGIN_QR } from './constants.js';
+import { createInterface } from 'node:readline/promises';
 
 // bootstrap
 function showUsage() {
@@ -80,9 +81,60 @@ async function bootstrap() {
             Log.warn('You have 60s to accept the login request');
 
             const start = Date.now();
+            let verificationRequired = false;
+
             while (!uinfo?.user_id && Date.now() - start <= 60_000) {
+                if (verificationRequired = await isVerificationModalOpen(page)) break;
                 uinfo = await getUserInfo(browser, page);
                 await sleep(5_000);
+            }
+
+            if (verificationRequired) {
+                const verificationOptions = await getVerificationOptions(page);
+                const rl = createInterface({
+                    input: process.stdin,
+                    output: process.stdout
+                });
+
+                Log.warn('Verification required to log in. Select one of the verification methods below');
+
+                let optionAnswer, option;
+                do {
+                    verificationOptions.forEach((vop, index) =>
+                        Log.info('  %d. %s (%s)', index + 1, vop.method, vop.detail));
+
+                    optionAnswer = await rl.question(ANSI_BLUE + '(?) Enter the desired verification option: ' + ANSI_NC);
+                    option = parseInt(optionAnswer, 10);
+                } while (isNaN(option) || option > verificationOptions.length);
+
+                const optionIndex = option - 1;
+                const vop = verificationOptions[optionIndex];
+
+                Log.info('Verification code will be sent to you using the method %s (%s)', vop.method, vop.detail);
+
+                const verificationSelectionResult = await selectVerificationOption(page, optionIndex);
+                if (!verificationSelectionResult.ok) {
+                    Log.error('Failed to select verification option:', verificationSelectionResult.error);
+                    return;
+                }
+
+                let codeAnswer;
+                do {
+                    codeAnswer = await rl.question(ANSI_BLUE + '(?) Enter the 6-digit code: ' + ANSI_NC);
+                } while (codeAnswer.length !== 6 || !/^\d+$/.test(codeAnswer));
+
+                Log.info('Trying to enter code "%s" received by user using method %s', codeAnswer, vop.method);
+
+                const verificationResult = await enterVerificationCode(page, codeAnswer);
+                if (!verificationResult.ok) {
+                    Log.error('Failed to complete verification:', verificationResult.error);
+                    return;
+                }
+
+                Log.success('Verification completed! Trying to get user information...');
+                uinfo = await getUserInfo(page);
+
+                return;
             }
 
             if (uinfo?.user_id) {
@@ -116,6 +168,13 @@ async function bootstrap() {
             return;
         }
     }
+
+    void cleanup(browser, page);
+}
+
+async function cleanup(browser, page) {
+    await page.close();
+    await browser.close();
 }
 
 void bootstrap()
