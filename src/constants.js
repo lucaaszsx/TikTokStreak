@@ -12,3 +12,10 @@ export const TIKTOK_ACCOUNT_INFO = `${TIKTOK_BASE_PAGE}/passport/web/account/inf
 export const QR_CODE_CANVAS_SELECTOR = '#loginContainer canvas';
 export const CHAT_MESSAGE_INPUT_SELECTOR = '[contenteditable=true]';
 export const CHAT_MESSAGE_SEND_SELECTOR = '[aria-label="Send"]'
+export const VERIFICATION_MODAL_SELECTOR = '#idv-modal-container';
+export const VERIFICATION_MODAL_ITEMS_SELECTOR = '[class*="pc-home-items-"]';
+export const VERIFICATION_MODAL_ITEM_DESC_SELECTOR = '[class*="pc-home-item-desc"]';
+export const VERIFICATION_MODAL_ITEM_DETAIL_SELECTOR = '[class*="pc-home-item-sub-desc"]';
+export const VERIFICATION_MODAL_INPUT_CODE_SELECTOR = 'input[placeholder="Enter 6-digit code"]';
+export const VERIFICATION_MODAL_NEXT_BUTTON_SELECTOR = '[class*="pc-email-otp-next-btn"] button';
+export const VERIFICATION_MODAL_ERROR_SELECTOR = '[class*="pc-email-otp-input"] [class*="tux-form-item-footer--error"]';
