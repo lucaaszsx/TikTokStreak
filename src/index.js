@@ -105,7 +105,11 @@ async function bootstrap() {
 
                     optionAnswer = await rl.question(ANSI_BLUE + '(?) Enter the desired verification option: ' + ANSI_NC);
                     option = parseInt(optionAnswer, 10);
-                } while (isNaN(option) || option > verificationOptions.length);
+
+                    if (isNaN(option) || option > verificationOptions.length)
+                        Log.warn('You need to select a valid verification method');
+                    else break;
+                } while (true);
 
                 const optionIndex = option - 1;
                 const vop = verificationOptions[optionIndex];
@@ -121,9 +125,13 @@ async function bootstrap() {
                 let codeAnswer;
                 do {
                     codeAnswer = await rl.question(ANSI_BLUE + '(?) Enter the 6-digit code: ' + ANSI_NC);
-                } while (codeAnswer.length !== 6 || !/^\d+$/.test(codeAnswer));
 
-                Log.info('Trying to enter code "%s" received by user using method %s', codeAnswer, vop.method);
+                    if (codeAnswer.length !== 6 || !/^\d+$/.test(codeAnswer))
+                        Log.warn('The provided code is invalid. It can only contain numbers and be 6 characters long');
+                    else break;
+                } while (true);
+
+                Log.info('Trying to complete verification using code "%s" received by user (via %s)', codeAnswer, vop.method);
 
                 const verificationResult = await enterVerificationCode(page, codeAnswer);
                 if (!verificationResult.ok) {
