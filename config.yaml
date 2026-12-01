@@ -1,0 +1,14 @@
+browser:
+    headless: false  # whether a browser window should remain hidden when running the script
+    width: 720 # browser window width
+    height: 680 # browser window height
+    userDataDir: '.cache/puppeteer' # Puppeteer browser cache
+
+streak:
+    sendAt: '0 18 * * *' # MIN HOUR DAY MONTH WEEK-DAY
+    timeZone: 'America/Sao_Paulo' # Adjust based on your timezone
+    delayBetweenFriends: 5000 # Delay to send message between your friends
+    friends:
+        - '1234567890123456789' # Friend A
+        - '0987654321098765432' # Friend B
+        # you can add as many people as you like
