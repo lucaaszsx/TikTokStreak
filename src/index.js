@@ -81,7 +81,7 @@ async function bootstrap() {
             Log.warn('You have 60s to accept the login request');
 
             const start = Date.now();
-            while (Date.now() - start <= 60_000) {
+            while (!uinfo?.user_id && Date.now() - start <= 60_000) {
                 uinfo = await getUserInfo(browser, page);
                 await sleep(5_000);
             }
