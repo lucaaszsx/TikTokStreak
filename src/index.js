@@ -12,6 +12,11 @@ const ANSI_YELLOW = '\x1b[033m';
 const ANSI_BLUE = '\x1b[034m';
 const ANSI_NC = '\x1b[0m';
 
+const TIKTOK_BASE_PAGE = 'https://www.tiktok.com';
+const TIKTOK_PAGE_LOGIN_QR = `${TIKTOK_BASE_PAGE}/login/qrcode`;
+const TIKTOK_PAGE_MESSAGES_TAB = `${TIKTOK_BASE_PAGE}/messages`;
+const TIKTOK_ACCOUNT_INFO = `${TIKTOK_BASE_PAGE}/passport/web/account/info/?aid=1459`;
+
 const QR_CODE_CANVAS_SELECTOR = '#loginContainer canvas';
 const CHAT_MESSAGE_INPUT_SELECTOR = '[contenteditable=true]';
 const CHAT_MESSAGE_SEND_SELECTOR = '[aria-label="Send"]'
@@ -27,7 +32,7 @@ async function getUserInfo() {
 
     try {
         const cookieHeader = cookies.map((c) => `${c.name}=${c.value}`).join('; ');
-        const res = await fetch('https://www.tiktok.com/passport/web/account/info/?aid=1459', {
+        const res = await fetch(TIKTOK_ACCOUNT_INFO, {
             headers: {
                 cookie: cookieHeader,
                 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Ubuntu Chromium/37.0.2062.94 Chrome/37.0.2062.94 Safari/537.36'
@@ -46,7 +51,7 @@ async function getUserInfo() {
 async function login() {
     console.info(ANSI_RED + 'You are not logged in on TikTok, trying to get login QR code, please wait...' + ANSI_NC);
 
-    await page.goto('https://www.tiktok.com/login/qrcode');
+    await page.goto(TIKTOK_PAGE_LOGIN_QR);
     await page.waitForSelector(QR_CODE_CANVAS_SELECTOR);
 
     const { data, width, height } = await page.$eval(
@@ -89,7 +94,7 @@ async function login() {
 }
 
 async function openConversation(uid) {
-    await page.goto(`https://www.tiktok.com/messages?u=${uid}`);
+    await page.goto(`${TIKTOK_PAGE_MESSAGES_TAB}?u=${uid}`);
 }
 
 async function sendMessage(uid, text) {
@@ -127,7 +132,6 @@ async function bootstrap() {
     //console.info(ANSI_BLUE + 'Setting up daily task' + ANSI_NC);
 
     //cron.schedule();
-    sendMessage('7328878092590613509', 'hello');
 }
 
 process.on('exit', async () => {
