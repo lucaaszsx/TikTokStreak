@@ -34,12 +34,11 @@ async function bootstrap() {
     }
 
     const config = loadConfig();
-    console.info(config     );
     const browser = await puppeteer.launch({
-        headless: config.headless,
-        userDataDir: config.userDataDir,
-        width: config.width,
-        height: config.height,
+        headless: config.browser.headless,
+        userDataDir: config.browser.userDataDir,
+        width: config.browser.width,
+        height: config.browser.height,
     });
     const page = await browser.newPage();
 
