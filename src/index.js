@@ -87,7 +87,6 @@ async function login() {
 
 // browser
 async function cleanup() {
-    if (altScrBuf) toggleAltScrBuf();
     await browser.close();
 }
 
