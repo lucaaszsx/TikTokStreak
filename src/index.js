@@ -96,20 +96,10 @@ async function sendMessage(uid, text) {
     await openConversation(uid);
 
     await page.waitForSelector(CHAT_MESSAGE_INPUT_SELECTOR);
-    await page.type(CHAT_MESSAGE_INPUT_SELECTOR, text);
+    await page.type(CHAT_MESSAGE_INPUT_SELECTOR, text, { delay: 50 });
 
-    await page.evaluate((btnSelector) => {
-        const el = document.querySelector(btnSelector);
-        if (!el) return false;
-
-        el.dispatchEvent(new MouseEvent('click', {
-            bubbles: true,
-            cancelable: true,
-            view: window
-        }));
-
-        return true;
-    }, CHAT_MESSAGE_SEND_SELECTOR);
+    await page.waitForSelector(CHAT_MESSAGE_SEND_SELECTOR);
+    await page.click(CHAT_MESSAGE_SEND_SELECTOR);
 }
 
 // bootstrap
@@ -137,6 +127,7 @@ async function bootstrap() {
     //console.info(ANSI_BLUE + 'Setting up daily task' + ANSI_NC);
 
     //cron.schedule();
+    sendMessage('7328878092590613509', 'hello');
 }
 
 process.on('exit', async () => {
