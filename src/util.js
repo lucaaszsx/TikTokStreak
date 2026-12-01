@@ -8,7 +8,7 @@ import z from 'zod';
 const CONFIG_PATH = path.resolve('config.yaml');
 const CONFIG_SCHEMA = z.object({
     browser: z.object({
-        headless: z.boolean(),
+        headless: z.boolean().or(z.literal('new')),
         width: z.int(),
         height: z.int(),
         userDataDir: z.string()
