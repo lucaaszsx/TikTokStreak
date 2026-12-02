@@ -6,28 +6,13 @@ import jsqr from 'jsqr';
 import qrcode from 'qrcode-terminal';
 import cron from 'node-cron';
 import { Log } from './log.js';
-import { loadConfig } from './config.js';
-import { enterVerificationCode, getUserInfo, getVerificationOptions, isVerificationModalOpen, selectVerificationOption } from './tiktok.js';
+import { loadConfig, saveConfig } from './config.js';
+import { enterVerificationCode, getDMChannelsList, getUserInfo, getVerificationOptions, isValidTikTokId, isVerificationModalOpen, selectVerificationOption } from './tiktok.js';
 import { ANSI_BLUE, ANSI_NC, QR_CODE_CANVAS_SELECTOR, TIKTOK_PAGE_LOGIN_QR } from './constants.js';
 import { createInterface } from 'node:readline/promises';
 import { existsSync, rmSync } from 'node:fs';
 
 const NEEDS_BROWSER_OPEN = ['login', 'whoami', 'friends', 'start'];
-
-// bootstrap
-function showUsage() {
-    Log.info(
-        `Usage: node ${process.argv[1]} [command]\n` +
-        'Commands:\n' +
-        '  login                  log into your TikTok account\n' +
-        '  logout                 delete data from browser (including your TikTok session)\n' +
-        '  whoami                 check if you are logged in\n' +
-        '  friends add <user>     add a friend to the streak list\n' +
-        '  friends remove <user>  remove a friend from the streak list\n' +
-        '  friends list           show all friends in the streak list\n' +
-        '  start                  start the automation'
-    );
-}
 
 async function bootstrap() {
     puppeteer.use(PluginStealth());
@@ -37,8 +22,8 @@ async function bootstrap() {
         return;
     }
 
-    const config = loadConfig();
     let browser, page, cleanBrowserAfter = false;
+    let config = loadConfig();
 
     const [command, ...args] = process.argv.slice(2);
 
@@ -179,8 +164,79 @@ async function bootstrap() {
         }
 
         case 'friends': {
+            if (args.length <= 0) {
+                Log.error('Missing subcommand');
+                showUsage();
+                break;
+            }
+
             switch (args[0]) {
                 case 'add': {
+                    const id = args[1];
+                    if (!id || !isValidTikTokId(id)) {
+                        Log.error('Invalid user id provided. If you does not know the identifier of the friend that you are trying to add, run "friends fetch"');
+                        showUsage();
+                        break;
+                    }
+                    if (config.streak.friends.includes(id)) {
+                        Log.error('There is already a friend added with the identifier "%s"', id);
+                        break;
+                    }
+
+                    config.streak.friends.push(id);
+                    saveConfig(config);
+
+                    Log.success('User with identifier "%s" was successfully added to the list!', id);
+                    break;
+                }
+
+                case 'remove': {
+                    const id = args[1];
+                    if (!id || !isValidTikTokId(id)) {
+                        Log.error('Invalid user id provided. If you does not know the identifier of the friend that you are trying to remove, run "friends list"');
+                        showUsage();
+                        break;
+                    }
+                    if (!config.streak.friends.includes(id)) {
+                        Log.error('There is no friend already added with the identifier "%s"', id);
+                        break;
+                    }
+
+                    config = {
+                        ...config,
+                        streak: {
+                            ...config.streak,
+                            friends: config.streak.friends.filter((fid) => fid !== id)
+                        }
+                    }
+                    break;
+                }
+
+                case 'fetch': {
+                    const dmChannels = await getDMChannelsList(page);
+                    const friendList = config.streak.friends;
+
+                    dmChannels.forEach((dmChannel, index) => {
+                        Log.info(
+                            '  %d. %s (%s)%s',
+                            index + 1,
+                            dmChannel.nickname,
+                            dmChannel.id,
+                            friendList.some((id) => id === dmChannel.id) ? '(already added)' : ''
+                        );
+                    });
+
+                    friendList
+                        .filter((fid) => !dmChannels.some((dmChannel) => dmChannel.id === fid))
+                        .forEach((fid) => {
+                            Log.warn('Unknown user identifier (not present in the DM chat list):', fid);
+                        });
+                    break;
+                }
+
+                default: {
+                    Log.error('Unknown subcommand:', args[0]);
+                    showUsage();
                     break;
                 }
             }
@@ -205,6 +261,20 @@ async function bootstrap() {
 async function cleanup(browser, page) {
     await page.close();
     await browser.close();
+}
+
+function showUsage() {
+    Log.info(
+        `Usage: node ${process.argv[1]} [command]\n` +
+        'Commands:\n' +
+        '  login                  log into your TikTok account\n' +
+        '  logout                 delete data from browser (including your TikTok session)\n' +
+        '  whoami                 check if you are logged in\n' +
+        '  friends add <user>     add a friend to the streak list\n' +
+        '  friends remove <user>  remove a friend from the streak list\n' +
+        '  friends list           show all friends in the streak list\n' +
+        '  start                  start the automation'
+    );
 }
 
 void bootstrap()
