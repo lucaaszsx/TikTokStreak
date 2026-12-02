@@ -114,7 +114,7 @@ export async function enterVerificationCode(page, code) {
     await nextButton.click();
 
     try {
-        await Promise.race([
+        return await Promise.race([
             page.waitForFunction(() => location.pathname.startsWith('/foryou'), { timeout: 10_000 })
                 .then(() => ({ ok: true })),
             page.waitForSelector(VERIFICATION_MODAL_ERROR_SELECTOR, { timeout: 10_000 })
@@ -132,7 +132,7 @@ export async function enterVerificationCode(page, code) {
 }
 
 export async function getDMChannelsList(page) {
-    if (!page.url().startsWith(TIKTOK_PAGE_MESSAGES_TAB))    
+    if (!page.url().startsWith(TIKTOK_PAGE_MESSAGES_TAB))
         await page.goto(TIKTOK_PAGE_MESSAGES_TAB, { waitUntil: 'domcontentloaded' });
 
     const itemSelector = `${DM_LIST_SELECTOR} ${DM_ITEM_SELECTOR}`;
@@ -146,7 +146,7 @@ export async function getDMChannelsList(page) {
         })),
         DM_ITEM_NICKNAME_SELECTOR
     );
-    
+
     return items.filter((item) => isValidTikTokId(item.id));
 }
 
@@ -155,7 +155,7 @@ export async function openConversation(page, uid) {
 }
 
 export async function sendMessage(page, uid, text) {
-    await openConversation(uid);
+    await openConversation(page, uid);
 
     await page.waitForSelector(CHAT_MESSAGE_INPUT_SELECTOR);
     await page.type(CHAT_MESSAGE_INPUT_SELECTOR, text, { delay: 50 });

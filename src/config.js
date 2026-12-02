@@ -19,6 +19,7 @@ const CONFIG_SCHEMA = z.object({
             (value) => cron.validate(value),
             { error: '"sendAt" must be a valid cron schedule time format' }
         ),
+        message: z.string(),
         timeZone: z.string(),
         delayBetweenFriends: z.int(),
         friends: z.array(z.string().regex(/^\d+$/))
