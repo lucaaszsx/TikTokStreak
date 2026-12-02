@@ -11,8 +11,6 @@ import { ANSI_BLUE, ANSI_NC, QR_CODE_CANVAS_SELECTOR, TIKTOK_PAGE_LOGIN_QR } fro
 import { createInterface } from 'node:readline/promises';
 import { rmSync } from 'node:fs';
 
-const NEEDS_BROWSER_OPEN = ['login', 'whoami', 'friends', 'start'];
-
 async function bootstrap() {
     puppeteer.use(PluginStealth());
 
