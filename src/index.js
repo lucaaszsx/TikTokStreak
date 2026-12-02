@@ -10,6 +10,9 @@ import { loadConfig } from './config.js';
 import { enterVerificationCode, getUserInfo, getVerificationOptions, isVerificationModalOpen, selectVerificationOption } from './tiktok.js';
 import { ANSI_BLUE, ANSI_NC, QR_CODE_CANVAS_SELECTOR, TIKTOK_PAGE_LOGIN_QR } from './constants.js';
 import { createInterface } from 'node:readline/promises';
+import { existsSync, rmSync } from 'node:fs';
+
+const NEEDS_BROWSER_OPEN = ['login', 'whoami', 'friends', 'start'];
 
 // bootstrap
 function showUsage() {
@@ -35,22 +38,27 @@ async function bootstrap() {
     }
 
     const config = loadConfig();
-    const browser = await puppeteer.launch({
-        headless: config.browser.headless,
-        userDataDir: config.browser.userDataDir,
-        width: config.browser.width,
-        height: config.browser.height,
-    });
-    const page = await browser.newPage();
+    let browser, page, cleanBrowserAfter = false;
 
     const [command, ...args] = process.argv.slice(2);
+
+    if (NEEDS_BROWSER_OPEN.includes(command)) {
+        browser = await puppeteer.launch({
+                headless: config.browser.headless,
+                userDataDir: config.browser.userDataDir,
+                width: config.browser.width,
+                height: config.browser.height,
+            });
+        page = await browser.newPage();
+        cleanBrowserAfter = true;
+    }
 
     switch (command) {
         case 'login': {
             let uinfo;
             if ((uinfo = await getUserInfo(browser, page))) {
                 Log.success("You're already logged on TikTok. Logged in as %s (%s)", uinfo.username, uinfo.user_id);
-                return;
+                break;
             }
 
             Log.info('You are not logged in on TikTok, trying to get login QR code, please wait...');
@@ -73,7 +81,7 @@ async function bootstrap() {
             const code = jsqr(Uint8ClampedArray.from(data), width, height);
             if (!code) {
                 Log.error('Failed to get login QR code image, this usualy does not happen...');
-                return;
+                break;
             }
 
             Log.info('Point your phone camera to the QR code below and accept the login request on TikTok');
@@ -119,7 +127,7 @@ async function bootstrap() {
                 const verificationSelectionResult = await selectVerificationOption(page, optionIndex);
                 if (!verificationSelectionResult.ok) {
                     Log.error('Failed to select verification option:', verificationSelectionResult.error);
-                    return;
+                    break;
                 }
 
                 let codeAnswer;
@@ -136,13 +144,11 @@ async function bootstrap() {
                 const verificationResult = await enterVerificationCode(page, codeAnswer);
                 if (!verificationResult.ok) {
                     Log.error('Failed to complete verification:', verificationResult.error);
-                    return;
+                    break;
                 }
 
                 Log.success('Verification completed! Trying to get user information...');
-                uinfo = await getUserInfo(page);
-
-                return;
+                uinfo = await getUserInfo(browser, page);
             }
 
             if (uinfo?.user_id) {
@@ -155,14 +161,29 @@ async function bootstrap() {
         }
 
         case 'logout': {
+            Log.info('Browing data will be deleted from the "%s" folder', config.browser.userDataDir);
+            rmSync(config.browser.userDataDir, { recursive: true, force: true });
             break;
         }
 
         case 'whoami': {
+            const uinfo = await getUserInfo(browser, page);
+            if (!uinfo?.user_id) {
+                Log.warn('You are not logged in.');
+                showUsage();
+                break;
+            }
+
+            Log.info('Logged in as %s (%s).', uinfo.username, uinfo.user_id);
             break;
         }
 
         case 'friends': {
+            switch (args[0]) {
+                case 'add': {
+                    break;
+                }
+            }
             break;
         }
 
@@ -173,11 +194,12 @@ async function bootstrap() {
         default: {
             Log.error('Invalid command:', command);
             showUsage();
-            return;
+            break;
         }
     }
 
-    void cleanup(browser, page);
+    if (cleanBrowserAfter)
+        void cleanup(browser, page);
 }
 
 async function cleanup(browser, page) {
