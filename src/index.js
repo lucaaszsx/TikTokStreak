@@ -73,7 +73,7 @@ async function bootstrap() {
             );
             const code = jsqr(Uint8ClampedArray.from(data), width, height);
             if (!code) {
-                Log.error('Failed to get login QR code image, this usualy does not happen...');
+                Log.error('Failed to get login QR code image, this usually does not happen...');
                 break;
             }
 
@@ -154,7 +154,7 @@ async function bootstrap() {
         }
 
         case 'logout': {
-            Log.info('Browing data will be deleted from the "%s" folder', config.browser.userDataDir);
+            Log.info('Browsing data will be deleted from the "%s" folder', config.browser.userDataDir);
             rmSync(config.browser.userDataDir, { recursive: true, force: true });
             break;
         }
