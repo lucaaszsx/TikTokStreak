@@ -1,7 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import PluginStealth from 'puppeteer-extra-plugin-stealth';
 import puppeteer from 'puppeteer-extra';
-import path from 'node:path';
 import jsqr from 'jsqr';
 import qrcode from 'qrcode-terminal';
 import cron from 'node-cron';
@@ -10,7 +9,7 @@ import { loadConfig, saveConfig } from './config.js';
 import { enterVerificationCode, getDMChannelsList, getUserInfo, getVerificationOptions, isValidTikTokId, isVerificationModalOpen, selectVerificationOption } from './tiktok.js';
 import { ANSI_BLUE, ANSI_NC, QR_CODE_CANVAS_SELECTOR, TIKTOK_PAGE_LOGIN_QR } from './constants.js';
 import { createInterface } from 'node:readline/promises';
-import { existsSync, rmSync } from 'node:fs';
+import { rmSync } from 'node:fs';
 
 const NEEDS_BROWSER_OPEN = ['login', 'whoami', 'friends', 'start'];
 
