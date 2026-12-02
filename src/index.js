@@ -6,7 +6,7 @@ import jsqr from 'jsqr';
 import qrcode from 'qrcode-terminal';
 import cron from 'node-cron';
 import { Log } from './log.js';
-import { loadConfig } from './util.js';
+import { loadConfig } from './config.js';
 import { enterVerificationCode, getUserInfo, getVerificationOptions, isVerificationModalOpen, selectVerificationOption } from './tiktok.js';
 import { ANSI_BLUE, ANSI_NC, QR_CODE_CANVAS_SELECTOR, TIKTOK_PAGE_LOGIN_QR } from './constants.js';
 import { createInterface } from 'node:readline/promises';
