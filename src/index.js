@@ -27,7 +27,7 @@ async function bootstrap() {
 
     const [command, ...args] = process.argv.slice(2);
 
-    if (NEEDS_BROWSER_OPEN.includes(command)) {
+    if (needsBrowser(command, args)) {
         browser = await puppeteer.launch({
                 headless: config.browser.headless,
                 userDataDir: config.browser.userDataDir,
@@ -186,7 +186,7 @@ async function bootstrap() {
                     config.streak.friends.push(id);
                     saveConfig(config);
 
-                    Log.success('User with identifier "%s" was successfully added to the list!', id);
+                    Log.success('User with identifier "%s" was added to the streak list', id);
                     break;
                 }
 
@@ -208,7 +208,10 @@ async function bootstrap() {
                             ...config.streak,
                             friends: config.streak.friends.filter((fid) => fid !== id)
                         }
-                    }
+                    };
+                    saveConfig(config);
+
+                    Log.success('User with identifier "%s" was removed from the streak list', id);
                     break;
                 }
 
@@ -272,9 +275,22 @@ function showUsage() {
         '  whoami                 check if you are logged in\n' +
         '  friends add <user>     add a friend to the streak list\n' +
         '  friends remove <user>  remove a friend from the streak list\n' +
-        '  friends list           show all friends in the streak list\n' +
+        '  friends fetch          show all friends in the streak list based on TikTok DM channels\n' +
         '  start                  start the automation'
     );
+}
+
+function needsBrowser(command, args) {
+    switch (command) {
+        case 'login':
+        case 'whoami':
+        case 'start':
+            return true;
+        case 'friends':
+            return args[0] === 'fetch';
+        default:
+            return false;
+    }
 }
 
 void bootstrap()
