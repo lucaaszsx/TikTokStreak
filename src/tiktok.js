@@ -11,8 +11,13 @@ import {
     VERIFICATION_MODAL_ITEM_DETAIL_SELECTOR,
     VERIFICATION_MODAL_INPUT_CODE_SELECTOR,
     VERIFICATION_MODAL_NEXT_BUTTON_SELECTOR,
-    VERIFICATION_MODAL_ERROR_SELECTOR
+    VERIFICATION_MODAL_ERROR_SELECTOR,
+    DM_LIST_SELECTOR,
+    DM_ITEM_SELECTOR,
+    DM_ITEM_NICKNAME_SELECTOR
 } from './constants.js';
+
+export const USER_ID_REGEX = /^\d{15,20}$/;
 
 export async function getUserInfo(browser, page) {
     const cookies = (await browser.cookies())
@@ -32,20 +37,6 @@ export async function getUserInfo(browser, page) {
     } catch (err) {
         return false;
     }
-}
-
-export async function openConversation(page, uid) {
-    await page.goto(`${TIKTOK_PAGE_MESSAGES_TAB}?u=${uid}`);
-}
-
-export async function sendMessage(page, uid, text) {
-    await openConversation(uid);
-
-    await page.waitForSelector(CHAT_MESSAGE_INPUT_SELECTOR);
-    await page.type(CHAT_MESSAGE_INPUT_SELECTOR, text, { delay: 50 });
-
-    await page.waitForSelector(CHAT_MESSAGE_SEND_SELECTOR);
-    await page.click(CHAT_MESSAGE_SEND_SELECTOR);
 }
 
 export async function isVerificationModalOpen(page) {
@@ -138,4 +129,41 @@ export async function enterVerificationCode(page, code) {
             error: err instanceof Error ? err.message : String(err)
         };
     }
+}
+
+export async function getDMChannelsList(page) {
+    if (!page.url().startsWith(TIKTOK_PAGE_MESSAGES_TAB))    
+        await page.goto(TIKTOK_PAGE_MESSAGES_TAB, { waitUntil: 'domcontentloaded' });
+
+    const itemSelector = `${DM_LIST_SELECTOR} ${DM_ITEM_SELECTOR}`;
+    await page.waitForSelector(itemSelector);
+
+    const items = await page.$$eval(
+        itemSelector,
+        (elements, nicknameSelector) => elements.map((el) => ({
+            nickname: el.querySelector(nicknameSelector)?.textContent?.trim() ?? 'unindentifiable',
+            id: el.getAttribute('data-conv-id').split(':').at(2) ?? null
+        })),
+        DM_ITEM_NICKNAME_SELECTOR
+    );
+    
+    return items.filter((item) => isValidTikTokId(item.id));
+}
+
+export async function openConversation(page, uid) {
+    await page.goto(`${TIKTOK_PAGE_MESSAGES_TAB}?u=${uid}`);
+}
+
+export async function sendMessage(page, uid, text) {
+    await openConversation(uid);
+
+    await page.waitForSelector(CHAT_MESSAGE_INPUT_SELECTOR);
+    await page.type(CHAT_MESSAGE_INPUT_SELECTOR, text, { delay: 50 });
+
+    await page.waitForSelector(CHAT_MESSAGE_SEND_SELECTOR);
+    await page.click(CHAT_MESSAGE_SEND_SELECTOR);
+}
+
+export function isValidTikTokId(id) {
+    return USER_ID_REGEX.test(id);
 }
