@@ -20,5 +20,5 @@ export const VERIFICATION_MODAL_ITEMS_SELECTOR = '[class*="pc-home-items-"]';
 export const VERIFICATION_MODAL_ITEM_DESC_SELECTOR = '[class*="pc-home-item-desc"]';
 export const VERIFICATION_MODAL_ITEM_DETAIL_SELECTOR = '[class*="pc-home-item-sub-desc"]';
 export const VERIFICATION_MODAL_INPUT_CODE_SELECTOR = 'input[placeholder="Enter 6-digit code"]';
-export const VERIFICATION_MODAL_NEXT_BUTTON_SELECTOR = '[class*="pc-email-otp-next-btn"] button';
+export const VERIFICATION_MODAL_NEXT_BUTTON_SELECTOR = '[data-testid="tux-web-button-container"] button[data-testid="tux-web-button"]';
 export const VERIFICATION_MODAL_ERROR_SELECTOR = '[class*="pc-email-otp-input"] [class*="tux-form-item-footer--error"]';

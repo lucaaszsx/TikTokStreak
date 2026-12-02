@@ -112,12 +112,10 @@ async function bootstrap() {
                     else break;
                 } while (true);
 
-                const optionIndex = option - 1;
-                const vop = verificationOptions[optionIndex];
-
+                const vop = verificationOptions[option - 1];
                 Log.info('Verification code will be sent to you using the method %s (%s)', vop.method, vop.detail);
 
-                const verificationSelectionResult = await selectVerificationOption(page, optionIndex);
+                const verificationSelectionResult = await selectVerificationOption(page, vop.method);
                 if (!verificationSelectionResult.ok) {
                     Log.error('Failed to select verification option:', verificationSelectionResult.error);
                     break;

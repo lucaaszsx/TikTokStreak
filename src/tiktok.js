@@ -76,7 +76,7 @@ export async function getVerificationOptions(page) {
     );
 }
 
-export async function selectVerificationOption(page, optionIndex) {
+export async function selectVerificationOption(page, method) {
     try {
         await waitVerificationModal(page);
         await waitVerificationModalItems(page);
@@ -84,14 +84,25 @@ export async function selectVerificationOption(page, optionIndex) {
         return { ok: false, error: 'Verification modal not found' };
     }
 
-    const elements = await page.$$(VERIFICATION_MODAL_ITEMS_SELECTOR);
-    const element = elements.at(optionIndex);
+    const handle = await page.evaluateHandle(
+        (modalSelector, descSelector, method) => {
+            const container = document.querySelector(modalSelector);
+            if (!container) return null;
+
+            return Array.from(container.children).find((item) =>
+                item.querySelector(descSelector)?.textContent.trim().toUpperCase() === method.trim().toUpperCase());
+        },
+        VERIFICATION_MODAL_ITEMS_SELECTOR,
+        VERIFICATION_MODAL_ITEM_DESC_SELECTOR,
+        method
+    );
+    const element = handle.asElement();
     if (!element) return { ok: false, error: 'Verification option element not found' };
 
     await element.scrollIntoView();
-    await element.click({ delay: 50 });
+    await element.click();
 
-    await page.waitForSelector(VERIFICATION_MODAL_NEXT_BUTTON_SELECTOR, { timeout: 5_000 });
+    await page.waitForSelector(VERIFICATION_MODAL_NEXT_BUTTON_SELECTOR, { timeout: 10_000 });
 
     return { ok: true };
 }
