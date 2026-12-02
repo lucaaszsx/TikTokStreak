@@ -256,7 +256,7 @@ async function bootstrap() {
         }
     } finally {
         if (cleanBrowserAfter)
-            void cleanup(browser, page);
+            await cleanup(browser, page);
     }
 }
 
