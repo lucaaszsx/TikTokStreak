@@ -1,9 +1,9 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { Log } from './log.js';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { load } from 'js-yaml';
 import path from 'node:path';
 import cron from 'node-cron';
 import z from 'zod';
+import { dump } from 'js-yaml';
 
 const CONFIG_PATH = path.resolve('config.yaml');
 const CONFIG_SCHEMA = z.object({
@@ -26,25 +26,37 @@ const CONFIG_SCHEMA = z.object({
 });
 
 export function loadConfig() {
-    if (!existsSync(CONFIG_PATH)) {
-        Log.error('Missing configuration file:', CONFIG_PATH);
-        process.exit(1);
+    if (!existsSync(CONFIG_PATH))
+        throw new Error('Missing configuration file: ' + CONFIG_PATH);
+
+    const parsedConfig = CONFIG_SCHEMA.safeParse(load(readFileSync(CONFIG_PATH, 'utf-8')));
+
+    if (!parsedConfig.success) {
+        throw new Error(
+            'Invalid configuration file:\n' +
+            mapZodIssues(parsedConfig.error.issues)
+        );
     }
 
-    try {
-        const parsedConfig = CONFIG_SCHEMA.safeParse(load(readFileSync(CONFIG_PATH, 'utf-8')));
+    return parsedConfig.data;
+}
 
-        if (!parsedConfig.success) {
-            Log.error('Invalid configuration file:');
-            for (const issue of parsedConfig.error.issues)
-                Log.error(`${issue.path.join('.')}: ${issue.message}`);
-            process.exit(1);
-        }
+export function saveConfig(config) {
+    const parsedConfig = CONFIG_SCHEMA.safeParse(config);
 
-        return parsedConfig.data;
-    } catch (err) {
-        Log.error('Failed to parse configuration file');
-        Log.error(err instanceof Error ? err.message : String(err));
-        process.exit(1);
+    if (!parsedConfig.success) {
+        throw new Error(
+            'Invalid configuration:\n' +
+            mapZodIssues(parsedConfig.error.issues)
+        );
     }
+
+    const yamlContent = dump(parsedConfig.data);
+    writeFileSync(CONFIG_PATH, yamlContent);
+}
+
+function mapZodIssues(issues) {
+    return issues
+        .map((issue) => `${issue.path.join('.')}: ${issue.message}`)
+        .join('\n')
 }
